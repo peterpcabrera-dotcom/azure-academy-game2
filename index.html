@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#b9e9ff">
+<title>Azure Academy — Stealth Stories</title>
+<style>
+:root{--ink:#17314b;--glass:rgba(255,255,255,.88);--blue:#38bdf8;--pink:#ff82b5}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#a9ddf8;font-family:ui-rounded,"Trebuchet MS",system-ui,sans-serif;color:var(--ink);touch-action:none;overscroll-behavior:none}
+#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#hud{position:fixed;inset:0;pointer-events:none;padding:calc(env(safe-area-inset-top) + 12px) 14px calc(env(safe-area-inset-bottom) + 14px)}
+.panel{background:var(--glass);border:1px solid rgba(255,255,255,.8);box-shadow:0 8px 26px #376b8a24;backdrop-filter:blur(12px);border-radius:18px}
+#topbar{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+#mission{padding:10px 13px;max-width:min(62vw,360px);font-size:12px;line-height:1.35}
+#mission b{font-size:14px;display:block;margin-bottom:3px}
+#stats{padding:9px 12px;width:132px;font-size:11px}
+.meter{height:8px;border-radius:9px;background:#dceaf2;overflow:hidden;margin-top:5px}
+#energyFill{height:100%;width:100%;background:linear-gradient(90deg,#20c5ef,#4d8cff);border-radius:9px}
+#alert{font-weight:900;color:#ed6591;margin-top:5px;min-height:14px}
+#controls{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 16px);left:0;right:0;display:flex;justify-content:space-between;align-items:flex-end;padding:0 18px;pointer-events:none}
+#stick{width:126px;height:126px;border-radius:50%;background:#ffffff65;border:2px solid #ffffffb8;position:relative;pointer-events:auto;touch-action:none;box-shadow:0 5px 20px #28577a22}
+#nub{position:absolute;width:52px;height:52px;left:35px;top:35px;border-radius:50%;background:linear-gradient(145deg,#fff,#bdeaff);border:2px solid #75c9ee;box-shadow:0 3px 10px #3982a544}
+#actions{display:flex;gap:12px;align-items:flex-end;pointer-events:auto}
+.action{border:0;border-radius:22px;min-width:76px;height:76px;padding:8px;background:#ffffffdf;color:#17405e;font-weight:900;font-size:12px;box-shadow:0 7px 18px #28577a30;border:2px solid #fff;touch-action:manipulation}
+.action span{display:block;font-size:23px;margin-bottom:2px}
+#crouchBtn{min-width:66px;background:linear-gradient(145deg,#e8e8ff,#c9d2ff)}
+#cloakBtn{background:linear-gradient(145deg,#d9faff,#a6e9ff)}
+#interactBtn{background:linear-gradient(145deg,#fff0f7,#ffd5e7)}
+#lookZone{position:absolute;right:0;top:18%;width:48%;height:55%;pointer-events:auto;touch-action:none}
+#menu{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;padding-top:calc(env(safe-area-inset-top) + 18px);padding-bottom:calc(env(safe-area-inset-bottom) + 18px);background:linear-gradient(135deg,#8ed7f0bb,#d8c9ffbb);backdrop-filter:blur(8px);z-index:5}
+.window{width:min(560px,100%);max-height:100%;overflow:auto;background:#ffffffed;border:2px solid #fff;border-radius:26px;padding:20px;box-shadow:0 18px 60px #28577a40;touch-action:pan-y}
+h1{font-size:clamp(28px,7vw,42px);line-height:1;margin:0 0 8px;color:#1b5278;letter-spacing:-1px}
+.sub{font-size:13px;color:#52718a;margin-bottom:16px}
+.tabs{display:flex;gap:7px;margin:12px 0;flex-wrap:wrap}
+.tab,.smallbtn,.primary{border:0;border-radius:14px;padding:10px 13px;font-weight:800;background:#eaf6fc;color:#24516d}
+.tab.active{background:#b8eaff;outline:2px solid #70c9ee}
+.primary{background:linear-gradient(90deg,#4bbfea,#7b9cff);color:white;padding:14px 20px;font-size:15px;box-shadow:0 6px 15px #61bce555}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#preview{width:100%;height:190px;border-radius:18px;background:linear-gradient(#c9efff,#f6fbff 75%,#b9dca9);display:block}
+#characterInfo{font-size:13px;line-height:1.4;margin:8px 0}
+#charName{font-size:19px;font-weight:900;color:#235d83}
+#charGrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:10px 0}
+.charPick{border:1px solid #d4e8f3;background:#f5fbff;border-radius:11px;padding:8px 2px;font-size:11px;font-weight:800;color:#315d77}
+.charPick.selected{background:#c8efff;border:2px solid #4bbfea}
+select{border:1px solid #c8dfec;border-radius:12px;padding:10px;background:#f7fcff;color:#214c67;max-width:100%;font-weight:700}
+#outfitSelect{flex:1;min-width:155px}
+#roster{display:grid;grid-template-columns:1fr 1fr;gap:7px;font-size:12px}
+.rosterItem{padding:8px;border-radius:12px;background:#f1f9fd;display:flex;align-items:center;gap:7px}
+.rosterItem input{width:18px;height:18px;accent-color:#35b7e8}
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 82px);transform:translateX(-50%);padding:10px 16px;background:#173e5de8;color:white;border-radius:20px;font-size:13px;font-weight:800;opacity:0;transition:opacity .2s;pointer-events:none;z-index:8;white-space:nowrap}
+#pauseBtn{pointer-events:auto;border:0;border-radius:12px;background:#ffffffd9;padding:9px 12px;color:#204e6b;font-weight:900}
+#help{font-size:12px;line-height:1.5;color:#496b82;background:#f1f9fd;padding:10px;border-radius:14px;margin:10px 0}
+.hidden{display:none!important}
+@media(max-height:650px){#stick{width:100px;height:100px}#nub{left:25px;top:25px} .action{height:65px;min-width:68px}#preview{height:145px}.window{padding:14px}}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud">
+ <div id="topbar">
+  <div id="mission" class="panel"><b>📘 Mission: The Lost Notebook</b><span id="missionText">Find the notebook near the courtyard bench.</span></div>
+  <div id="stats" class="panel"><div><b>✦ PHASE SHIFT</b> <span id="energyText">100%</span></div><div class="meter"><div id="energyFill"></div></div><div id="alert"></div><button id="pauseBtn">Ⅱ Pause</button></div>
+ </div>
+ <div id="lookZone" aria-label="Drag to rotate camera"></div>
+ <div id="controls">
+  <div id="stick"><div id="nub"></div></div>
+  <div id="actions">
+   <button class="action" id="cloakBtn"><span>✧</span>INVISIBLE</button>
+   <button class="action" id="interactBtn"><span>✋</span>INTERACT</button>
+   <button class="action" id="crouchBtn"><span>▽</span>CROUCH</button>
+  </div>
+ </div>
+</div>
+<div id="toast"></div>
+<div id="menu">
+ <div class="window">
+  <h1>Azure Academy</h1><div class="sub">Stealth Stories · A little mystery between classes</div>
+  <div class="tabs"><button class="tab active" data-tab="start">Play</button><button class="tab" data-tab="wardrobe">Wardrobe</button><button class="tab" data-tab="roster">Campus cast</button></div>
+  <section id="startPanel">
+   <div id="help"><b>Mission briefing</b><br>Explore the sunny campus, recover the missing notebook, then deliver a note to the blue lockers. Stay out of the hall monitor's vision while visible. Your phase cloak hides you, but drains energy; let it recharge while visible.<br><br><b>Controls</b> — Left thumbstick: move · Drag right side: camera · ✧: cloak · ✋: interact.</div>
+   <div class="row"><button class="primary" id="playBtn">▶ Start exploring</button><button class="smallbtn" id="resumeBtn">Continue</button></div>
+  </section>
+  <section id="wardrobePanel" class="hidden">
+   <canvas id="preview"></canvas><div id="charName">Aoi Mizuno</div><div id="characterInfo"></div>
+   <div class="row"><select id="outfitSelect" aria-label="Outfit"></select><button class="smallbtn" id="rotateBtn">↻ Rotate</button></div>
+   <div id="charGrid"></div>
+   <div class="sub">Select a character, then choose an outfit. Outfits update the 3D preview immediately.</div>
+  </section>
+  <section id="rosterPanel" class="hidden">
+   <p class="sub">Choose which students appear around the campus. The hall monitor remains on duty.</p><div id="roster"></div>
+  </section>
+ </div>
+</div>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
+import { clone as cloneSkeleton } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/SkeletonUtils.js';
+
+const $=id=>document.getElementById(id);
+const canvas=$('game'), scene=new THREE.Scene(); scene.background=new THREE.Color(0x9bd9f4); scene.fog=new THREE.Fog(0x9bd9f4,27,68);
+const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,120);
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.shadowMap.enabled=false;
+scene.add(new THREE.HemisphereLight(0xffffff,0x88a6a0,2.1));
+const sun=new THREE.DirectionalLight(0xfff3d9,2.2);sun.position.set(-10,18,8);scene.add(sun);
+const toon=(c)=>new THREE.MeshToonMaterial({color:c});
+const mat=(c,extra={})=>new THREE.MeshStandardMaterial({color:c,roughness:.9,...extra});
+const floorMat=toon(0x8bcf9b), wallMat=toon(0xfff1d5), trimMat=toon(0x7fc5e8), darkMat=toon(0x35516b);
+const colliders=[], interactables=[];
+function box(parent,x,y,z,w,h,d,material,solid=false){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);parent.add(m);if(solid)colliders.push({x,z,w,d});return m}
+function cylinder(parent,x,y,z,r1,r2,h,material,segments=8){const m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,segments),material);m.position.set(x,y,z);parent.add(m);return m}
+function sphere(parent,x,y,z,r,material){const m=new THREE.Mesh(new THREE.SphereGeometry(r,10,8),material);m.position.set(x,y,z);parent.add(m);return m}
+function plane(parent,x,y,z,w,h,material){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),material);m.position.set(x,y,z);parent.add(m);return m}
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(100,100),floorMat);ground.rotation.x=-Math.PI/2;ground.position.y=-.04;scene.add(ground);
+// Courtyard paths and campus buildings
+box(scene,0,2,-19,42,4,1,wallMat,true);box(scene,-21,2,-10,1,4,19,wallMat,true);box(scene,21,2,-10,1,4,19,wallMat,true);
+box(scene,0,2,-29,42,4,1,wallMat,true);
+for(let x=-16;x<=16;x+=8){box(scene,x,4.15,-19,6,.25,.35,trimMat);for(let z of [-22,-16])box(scene,x,1.5,z,5,3,.25,trimMat)}
+// Main building, windows, doors
+for(let x=-15;x<=15;x+=5){box(scene,x,2.4,-19.48,2.3,1.3,.08,mat(0x91d7ef,{emissive:0x244455,emissiveIntensity:.12}));box(scene,x,1,-19.42,1.2,2,.12,toon(0x7e9fb0))}
+box(scene,0,.55,-18.9,3.2,1.1,.25,toon(0x4b7890));
+for(let i=0;i<8;i++){let x=-17+i*4.8;box(scene,x,.5,-12,1.05,1,.6,toon(i%2?0x5a9fc3:0x4c86ad),true);for(let k=0;k<2;k++)sphere(scene,x+.3,.5,-11.68,.045,mat(0xeaf7ff))}
+for(let x of [-12,12]){box(scene,x,1.8,-5,5,3.6,5,wallMat,true);box(scene,x,3.7,-5,5,.25,5,trimMat);for(let j=-1;j<=1;j++)box(scene,x+j*1.5,2.1,-2.45,.9,1.2,.1,mat(0x94d8ef))}
+function tree(x,z){cylinder(scene,x,.8,z,.13,.2,1.6,toon(0x916b4c));sphere(scene,x,2,z,.95,toon(0x54ad72));sphere(scene,x-.45,1.8,z+.15,.6,toon(0x70c782))}
+for(let x of [-18,-12,12,18])for(let z of [-2,5,13])tree(x,z);
+// Benches
+function bench(x,z){box(scene,x,.42,z,2,.18,.65,toon(0x9c704d));box(scene,x,.2,z,1.7,.4,.12,darkMat);box(scene,x,.2,z-.23,1.7,.4,.12,darkMat)}
+bench(-5,4);bench(6,9);
+const notebook=box(scene,-5,.16,4, .42,.07,.3,toon(0xf4c85b));notebook.rotation.y=.25;interactables.push({mesh:notebook,type:'notebook'});
+const note=box(scene,0,.15,-11.1,.28,.05,.22,toon(0xff91b9));interactables.push({mesh:note,type:'note'});
+// Interior hallway strip and lockers
+box(scene,0,0,-4,38,.08,8,toon(0xe7e4cf));
+for(let i=0;i<14;i++){let x=-16+i*2.45;box(scene,x,1,-7.7,1.9,2,.28,toon(i%2?0x64b9df:0x82c9e6),true);box(scene,x+.65,1,-7.51,.08,.15,.04,toon(0xf7e8a9))}
+for(let x=-17;x<=17;x+=4){box(scene,x,3.1,-7.95,3.8,.16,.18,trimMat)}
+// Courtyard fountain
+cylinder(scene,2,.18,3,1.4,1.4,.35,toon(0x8bb9ce),16);cylinder(scene,2,.42,3,.72,.72,.2,toon(0x6ec8e8),16);cylinder(scene,2,.95,3,.12,.18,.9,toon(0xa5dff2),10);sphere(scene,2,1.45,3,.25,toon(0x75d5f4));
+// Character roster
+const cast=[
+['Aoi Mizuno','Thoughtful class representative; quietly brave.','twin','0x263e82','0x3d8ed1','0x6a4a35'],
+['Hana Kisaragi','Cheerful artist who always carries spare pencils.','bob','0x9b4b36','0xf0a2c0','0x70503d'],
+['Rin Tachibana','Competitive track star with a warm heart.','pony','0x25252c','0x69c5a8','0x9b684c'],
+['Yui Hoshino','Daydreamer and astronomy club member.','long','0x7051a5','0x9b9aff','0xefd0b0'],
+['Mei Fujimoto','Practical science whiz; loves tiny experiments.','short','0x563a2f','0x64a9dd','0xe8b992'],
+['Sakura Amamiya','Outgoing festival committee leader.','twin','0xd36b91','0x5d9fe5','0xf1c9a2'],
+['Nana Shirogane','Soft-spoken pianist with a sharp memory.','long','0xe6d6c5','0x6c88b8','0xf2d3b6'],
+['Emi Kurosawa','Mischievous gamer and loyal friend.','bob','0x252b40','0x9c77dd','0xc88c70'],
+['Koharu Sato','Optimistic gardening club volunteer.','pony','0x9b6b35','0x76b97b','0xf0c9a0'],
+['Mika Hayashi','Confident pop-dance performer.','short','0x4d2d4c','0xed78b0','0xdba17e']
+];
+const outfits=[
+ ['Classic Sailor Uniform',0x244b86,0xffffff,0xd64f83],
+ ['Blazer Uniform',0x34445d,0xe7edf4,0x9d557f],
+ ['Summer Casual',0xffd6a5,0x7ac8df,0xf28bb4],
+ ['Gym Tracksuit',0x426c9d,0xf3f6fb,0x65c5d7],
+ ['Festival Yukata',0x9b5c9d,0xffd7e7,0xf2b75f],
+ ['Pop Idol Outfit',0x4e6fc4,0xffffff,0xff80bd]
+];
+let selectedChar=0, selectedOutfit=0, rosterOn=cast.map(()=>true), previewGroup=null, previewAngle=0;
+function makeStudent(index,outfitIndex=0,isPlayer=false){
+ const data=cast[index%10],o=outfits[outfitIndex],g=new THREE.Group();
+ const skin=mat(parseInt(data[5])),hair=toon(parseInt(data[3])),eye=mat(parseInt(data[4]));
+ const top=toon(o[1]),shirt=toon(o[2]),accent=toon(o[3]),pants=toon(isPlayer?0x344d72:0x39445b),shoe=toon(0x35445a);
+ // feet and legs
+ for(let s of [-1,1]){box(g,s*.16,.17,0,.18,.34,.22,pants);box(g,s*.16,.055,.06,.2,.1,.32,shoe)}
+ cylinder(g,0,.69,0,.25,.28,.68,top,8);cylinder(g,0,.86,.015,.22,.23,.22,shirt,8);
+ // neck, head
+ cylinder(g,0,1.13,0,.085,.085,.18,skin,8);sphere(g,0,1.42,0,.31,skin);
+ // hair cap and fringe
+ sphere(g,0,1.57,-.035,.34,hair);
+ for(let k=-1;k<=1;k++){let fringe=sphere(g,k*.13,1.43,.245,.105,hair);fringe.scale.set(.8,1.25,.55)}
+ if(data[2]==='twin'){for(let s of [-1,1]){sphere(g,s*.34,1.54,0,.15,hair);let tail=cylinder(g,s*.4,1.28,0,.065,.11,.55,hair);tail.rotation.z=s*-.22}}
+ if(data[2]==='long'){let back=box(g,0,1.18,-.23,.42,.7,.15,hair);back.rotation.x=-.1}
+ if(data[2]==='pony'){sphere(g,.28,1.58,-.08,.14,hair);let tail=cylinder(g,.36,1.27,-.08,.06,.12,.6,hair);tail.rotation.z=-.25}
+ if(data[2]==='bob'){box(g,0,1.28,-.1,.57,.42,.32,hair)}
+ if(data[2]==='short'){box(g,0,1.43,-.09,.58,.28,.36,hair)}
+ // eyes and face details
+ for(let s of [-1,1]){sphere(g,s*.115,1.43,.276,.045,eye);sphere(g,s*.115,1.43,.312,.018,mat(0xffffff))}
+ box(g,0,1.32,.292,.11,.025,.02,mat(0xc77e78));
+ // collar, tie, sleeves
+ for(let s of [-1,1]){let sleeve=box(g,s*.29,.86,0,.15,.34,.19,top);sleeve.rotation.z=s*-.15}
+ box(g,0,.91,.235,.07,.23,.035,accent);
+ // outfit-specific accessory
+ if(outfitIndex===4){let sash=box(g,.13,.68,.17,.16,.5,.04,accent);sash.rotation.z=-.3}
+ if(outfitIndex===5){sphere(g,0,1.78,-.03,.1,accent);box(g,-.22,.9,.01,.13,.18,.13,accent)}
+ g.userData={index,outfitIndex};return g;
+}
+
+// Load the ten supplied GLB characters. If Blender-rigged versions exist,
+// prefer them; otherwise use the original GLBs with procedural limb animation.
+const characterModelFiles = [
+ '01_Original_Black_Long.glb',
+ '02_Brown_High_Ponytail.glb',
+ '03_Purple_Bob.glb',
+ '04_Blonde_Wavy.glb',
+ '05_Silver_Long.glb',
+ '06_Pink_Short.glb',
+ '07_Navy_Long.glb',
+ '08_Black_Twin_Buns.glb',
+ '09_Green_Bob.glb',
+ '10_Purple_Long_Glasses.glb'
+];
+const characterAssets = new Array(10).fill(null);
+const glbLoader = new GLTFLoader();
+
+function loadCharacterAsset(file) {
+ return new Promise((resolve,reject)=>{
+  glbLoader.load('./models/rigged/'+file, gltf=>resolve({gltf,rigged:true}), undefined, ()=>{
+   glbLoader.load('./models/'+file, gltf=>resolve({gltf,rigged:false}), undefined, reject);
+  });
+ });
+}
+function findClip(clips, state) {
+ const aliases={idle:['idle','stand'],walk:['walk'],run:['run'],crouch:['crouch','sneak']};
+ return clips.find(c=>aliases[state].some(a=>c.name.toLowerCase().includes(a))) || null;
+}
+function addPivot(motionRoot, model, name, sourcePos, scale, offset) {
+ const pivot=new THREE.Group();pivot.name='procedural_'+name;
+ pivot.position.set(sourcePos[0]*scale+offset.x,sourcePos[1]*scale+offset.y,sourcePos[2]*scale+offset.z);
+ motionRoot.add(pivot);
+ const targets=[];
+ model.traverse(o=>{
+  if(!o.isMesh)return;
+  const n=o.name.toLowerCase();
+  const match=name==='arm' ? ['sleeve_arm','glove','cuff'].some(k=>n.includes(k))
+   : name==='leg' ? ['leg','stocking','heel_shoe'].some(k=>n.includes(k))
+   : name==='head' ? ['head','neck','hair_cap','bang_lock','long_hair','ponytail','bob_side','short_side','hair_bun'].some(k=>n.includes(k))
+   : false;
+  if(match)targets.push(o);
+ });
+ model.updateMatrixWorld(true);motionRoot.updateMatrixWorld(true);
+ targets.forEach(o=>pivot.attach(o));
+ return pivot;
+}
+function putGLBOnCharacter(group,index) {
+ const asset=characterAssets[index];if(!asset)return;
+ const model=asset.rigged?cloneSkeleton(asset.gltf.scene):asset.gltf.scene.clone(true);
+ const bounds=new THREE.Box3().setFromObject(model),size=new THREE.Vector3(),center=new THREE.Vector3();
+ bounds.getSize(size);bounds.getCenter(center);
+ const targetHeight=1.92,scale=targetHeight/Math.max(size.y,.001);
+ const offset={x:-center.x*scale,y:-bounds.min.y*scale,z:-center.z*scale};
+ model.scale.setScalar(scale);model.position.set(offset.x,offset.y,offset.z);
+ const motionRoot=new THREE.Group();motionRoot.name='character_motion_root';
+ group.clear();group.add(motionRoot);motionRoot.add(model);
+ const pivots={
+  arm:addPivot(motionRoot,model,'arm',[.23,1.52,0],scale,offset),
+  leg:addPivot(motionRoot,model,'leg',[.16,.82,0],scale,offset),
+  head:addPivot(motionRoot,model,'head',[0,1.84,0],scale,offset)
+ };
+ let mixer=null,actions={};
+ if(asset.gltf.animations && asset.gltf.animations.length){
+  mixer=new THREE.AnimationMixer(model);
+  ['idle','walk','run','crouch'].forEach(state=>{
+   const clip=findClip(asset.gltf.animations,state);
+   if(clip)actions[state]=mixer.clipAction(clip);
+  });
+ }
+ group.userData.usingGLB=true;
+ group.userData.motion={motionRoot,model,pivots,mixer,actions,currentAction:null,baseY:0};
+}
+async function loadGameCharacters() {
+ const results=await Promise.allSettled(characterModelFiles.map(loadCharacterAsset));
+ results.forEach((result,index)=>{if(result.status==='fulfilled')characterAssets[index]=result.value;else console.warn('Could not load character model:',characterModelFiles[index],result.reason)});
+ if(characterAssets.every(Boolean))toast('All 10 3D students loaded!');
+ else toast('Some 3D models could not load — check the models folder.');
+ putGLBOnCharacter(player,0);
+ putGLBOnCharacter(monitor.group,4);
+ npcs.forEach(n=>putGLBOnCharacter(n.group,n.group.userData.index??0));
+ if(previewGroup)putGLBOnCharacter(previewGroup,selectedChar);
+}
+function animateCharacter(group,t,dt,state='idle',intensity=1) {
+ const m=group.userData.motion;
+ if(!m)return;
+ if(m.mixer){
+  const action=m.actions[state]||m.actions.idle;
+  if(action && action!==m.currentAction){
+   if(m.currentAction)m.currentAction.fadeOut(.18);
+   action.reset().fadeIn(.18).play();m.currentAction=action;
+  }
+  m.mixer.update(dt);
+ }
+ // Procedural fallback also gives the original unrigged GLBs visible motion.
+ const moving=state==='walk'||state==='run'||state==='crouch';
+ const rate=state==='run'?13:state==='walk'?8:state==='crouch'?6:2.2;
+ const gait=Math.sin(t*rate)*intensity;
+ const bob=moving?Math.abs(Math.sin(t*rate))*(state==='run'?.055:.028):Math.sin(t*2.2)*.012;
+ m.motionRoot.position.y=bob-(state==='crouch'?.13:0);
+ m.motionRoot.rotation.z=state==='run'?.055:state==='walk'?.025:0;
+ m.motionRoot.scale.y=state==='crouch'?.88:1;
+ if(m.pivots.arm)m.pivots.arm.rotation.x=m.mixer&&m.actions[state]?0:gait*(state==='run'?.48:state==='walk'?.32:state==='crouch'?.12:.035);
+ if(m.pivots.leg)m.pivots.leg.rotation.x=m.mixer&&m.actions[state]?0:-gait*(state==='run'?.42:state==='walk'?.28:.02);
+ if(m.pivots.head)m.pivots.head.rotation.z=Math.sin(t*1.6+group.position.x*.1)*.025;
+}
+
+const player=makeStudent(0,0,true);player.position.set(0,0,8);scene.add(player);
+const npcs=[],monitor={group:makeStudent(4,1,false),pos:new THREE.Vector3(0,0,-1),angle:Math.PI};
+monitor.group.scale.setScalar(1.08);monitor.group.position.copy(monitor.pos);scene.add(monitor.group);
+function populateNPCs(){for(let n of npcs)scene.remove(n.group);npcs.length=0;let spots=[[-9,2],[9,3],[-12,10],[13,12],[-8,-3],[8,-1],[15,-8],[-15,-7],[4,14],[-3,12]];cast.forEach((c,i)=>{if(!rosterOn[i])return;let g=makeStudent(i,i%6);g.userData.index=i;let [x,z]=spots[i];g.position.set(x,0,z);scene.add(g);npcs.push({group:g,base:new THREE.Vector3(x,0,z),phase:i*.8})})}
+populateNPCs();
+// Monitor vision cone mesh
+const visionMat=new THREE.MeshBasicMaterial({color:0xffcf69,transparent:true,opacity:.17,side:THREE.DoubleSide,depthWrite:false});
+const vision=new THREE.Mesh(new THREE.CircleGeometry(1,28,0,Math.PI/2),visionMat);vision.rotation.x=-Math.PI/2;vision.position.y=.025;scene.add(vision);
+let invisible=false,crouching=false,energy=100,detected=0,missionStep=0,gameStarted=false,paused=false,camYaw=0,camPitch=.28,moveX=0,moveY=0,lastTime=0,toastTimer=0;
+function toast(msg){$('toast').textContent=msg;$('toast').style.opacity=1;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').style.opacity=0,1800)}
+function updateMission(){let titles=['📘 Mission: The Lost Notebook','💌 Mission: Deliver the Note','🌟 Campus free roam'];let texts=['Find the notebook near the courtyard bench.','Take the note to the blue lockers in the hallway.','Both tasks complete! Explore the campus and meet the students.'];$('mission').querySelector('b').textContent=titles[missionStep];$('missionText').textContent=texts[missionStep]}
+function setCloak(v){if(v&&energy<8){toast('Not enough phase energy!');return}invisible=v;player.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.transparent=v;o.material.opacity=v?.36:1;o.material.emissive=new THREE.Color(v?0x13cfff:0x000000);o.material.emissiveIntensity=v?1.2:0}});$('cloakBtn').classList.toggle('active',v);toast(v?'Phase cloak active':'Visible again')}
+function interact(){let near=null,dist=2.2;for(let it of interactables){let d=player.position.distanceTo(it.mesh.position);if(d<dist){near=it;dist=d}}if(!near){toast('Nothing nearby to interact with');return}if(near.type==='notebook'&&missionStep===0){scene.remove(near.mesh);interactables.splice(interactables.indexOf(near),1);missionStep=1;updateMission();toast('Notebook recovered! Find the pink note by the lockers.')}else if(near.type==='note'&&missionStep===1){scene.remove(near.mesh);interactables.splice(interactables.indexOf(near),1);missionStep=2;updateMission();toast('Note delivered! Mission complete ✨')}else toast('You have already completed this task')}
+function collides(x,z){for(let c of colliders){if(Math.abs(x-c.x)<c.w/2+.35&&Math.abs(z-c.z)<c.d/2+.35)return true}return false}
+function angleDiff(a,b){return Math.atan2(Math.sin(a-b),Math.cos(a-b))}
+function updateAI(dt,t){
+ monitor.angle+=Math.sin(t*.35)*dt*.22;monitor.pos.x=Math.sin(t*.22)*4;monitor.pos.z=-1+Math.cos(t*.22)*1.5;monitor.group.position.copy(monitor.pos);monitor.group.rotation.y=monitor.angle;monitor.group.userData.animState='walk';
+ vision.position.set(monitor.pos.x,.025,monitor.pos.z);vision.rotation.z=-monitor.angle-Math.PI/2;vision.scale.set(7,7,1);
+ let dx=player.position.x-monitor.pos.x,dz=player.position.z-monitor.pos.z,dist=Math.hypot(dx,dz),targetAngle=Math.atan2(dx,dz);
+ let inSight=dist<7&&Math.abs(angleDiff(targetAngle,monitor.angle))<.58;
+ if(inSight&&!invisible){detected=Math.min(1,detected+dt*.65)}else detected=Math.max(0,detected-dt*.38);
+ $('alert').textContent=detected>.05?(detected>.65?'⚠ SPOTTED!':'! Someone is looking…'):'';
+ if(detected>=1){detected=0;player.position.set(0,0,8);energy=Math.max(25,energy-18);toast('The hall monitor spotted you! Try another route.')}
+ npcs.forEach(n=>{n.group.position.x=n.base.x+Math.sin(t*.45+n.phase)*.35;n.group.position.z=n.base.z+Math.cos(t*.45+n.phase)*.25;n.group.rotation.y=Math.sin(t*.4+n.phase)*.35;n.group.userData.animState='idle'});
+}
+function updatePlayer(dt){
+ let len=Math.hypot(moveX,moveY),state='idle';
+ if(len>.08){
+  let forward=-moveY/Math.max(1,len),side=moveX/Math.max(1,len);
+  let speed=crouching?1.8:(len>.78?4.2:2.65);
+  let dx=(Math.sin(camYaw)*forward+Math.cos(camYaw)*side)*speed*dt;
+  let dz=(Math.cos(camYaw)*forward-Math.sin(camYaw)*side)*speed*dt;
+  let nx=player.position.x+dx,nz=player.position.z+dz;
+  if(!collides(nx,player.position.z))player.position.x=THREE.MathUtils.clamp(nx,-19.5,19.5);
+  if(!collides(player.position.x,nz))player.position.z=THREE.MathUtils.clamp(nz,-27,18);
+  player.rotation.y=Math.atan2(dx,dz);
+  state=crouching?'crouch':(len>.78?'run':'walk');
+ }
+ player.userData.animState=state;
+ if(invisible){energy=Math.max(0,energy-dt*17);if(energy<=0)setCloak(false)}else energy=Math.min(100,energy+dt*11);
+ $('energyFill').style.width=energy+'%';$('energyText').textContent=Math.round(energy)+'%';
+}
+function toggleCrouch(){
+ crouching=!crouching;
+ $('crouchBtn').classList.toggle('active',crouching);
+ toast(crouching?'Crouch mode: quieter movement':'Standing up');
+}
+function updateCamera(){let target=new THREE.Vector3(player.position.x,player.position.y+1.1,player.position.z);let dist=6.8;camera.position.set(target.x+Math.sin(camYaw)*Math.cos(camPitch)*dist,target.y+2.2+Math.sin(camPitch)*dist,target.z+Math.cos(camYaw)*Math.cos(camPitch)*dist);camera.lookAt(target)}
+// Preview uses a separate small renderer on the menu canvas
+const previewRenderer=new THREE.WebGLRenderer({canvas:$('preview'),antialias:true,alpha:true});previewRenderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));previewRenderer.setSize($('preview').clientWidth,190,false);
+const pScene=new THREE.Scene();pScene.background=new THREE.Color(0xc9efff);pScene.add(new THREE.HemisphereLight(0xffffff,0x9db8a9,2));let pLight=new THREE.DirectionalLight(0xffffff,2);pLight.position.set(-2,5,4);pScene.add(pLight);
+const pCamera=new THREE.PerspectiveCamera(34, $('preview').clientWidth/190,.1,30);pCamera.position.set(0,1.55,5.6);pCamera.lookAt(0,1,0);
+const pedestal=cylinder(pScene,0,-.12,0,1.05,1.05,.22,toon(0x7bc8e8),32);
+function updatePreview(){if(previewGroup)pScene.remove(previewGroup);previewGroup=makeStudent(selectedChar,selectedOutfit);previewGroup.position.y=0;pScene.add(previewGroup);putGLBOnCharacter(previewGroup,selectedChar);$('charName').textContent=cast[selectedChar][0];$('characterInfo').textContent=cast[selectedChar][1]+' Hairstyle: '+cast[selectedChar][2]+'.';$('outfitSelect').value=String(selectedOutfit);document.querySelectorAll('.charPick').forEach((b,i)=>b.classList.toggle('selected',i===selectedChar))}
+cast.forEach((c,i)=>{let b=document.createElement('button');b.className='charPick';b.textContent=(i+1)+'. '+c[0].split(' ')[0];b.onclick=()=>{selectedChar=i;updatePreview()};$('charGrid').appendChild(b)});
+outfits.forEach((o,i)=>{let opt=document.createElement('option');opt.value=i;opt.textContent=o[0];$('outfitSelect').appendChild(opt)});
+$('outfitSelect').onchange=e=>{selectedOutfit=+e.target.value;updatePreview()};
+$('rotateBtn').onclick=()=>{previewAngle+=Math.PI/2};
+updatePreview();
+loadGameCharacters();
+function buildRoster(){ $('roster').innerHTML='';cast.forEach((c,i)=>{let l=document.createElement('label');l.className='rosterItem';let inp=document.createElement('input');inp.type='checkbox';inp.checked=rosterOn[i];inp.onchange=()=>{rosterOn[i]=inp.checked;populateNPCs();npcs.forEach(n=>putGLBOnCharacter(n.group,n.group.userData.index??0))};l.append(inp,document.createTextNode(c[0]));$('roster').appendChild(l)})}buildRoster();
+function tab(name){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));['start','wardrobe','roster'].forEach(k=>$ (k+'Panel').classList.toggle('hidden',k!==name))}
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>tab(b.dataset.tab));
+function openMenu(){paused=true;$('menu').classList.remove('hidden');tab('start')}
+$('playBtn').onclick=()=>{gameStarted=true;paused=false;$('menu').classList.add('hidden');toast('Find the notebook near the courtyard bench!')};
+$('resumeBtn').onclick=()=>{if(gameStarted){paused=false;$('menu').classList.add('hidden')}else toast('Start a new campus adventure first')};
+$('pauseBtn').onclick=openMenu;
+$('cloakBtn').onclick=()=>setCloak(!invisible);$('interactBtn').onclick=interact;$('crouchBtn').onclick=toggleCrouch;
+// Thumbstick
+const stick=$('stick'),nub=$('nub');let stickId=null,stickRect=null;
+function stickMove(e){if(stickId!==e.pointerId)return;let r=stick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,max=39,l=Math.hypot(dx,dy);if(l>max){dx*=max/l;dy*=max/l}nub.style.transform=`translate(${dx}px,${dy}px)`;moveX=dx/max;moveY=dy/max}
+stick.addEventListener('pointerdown',e=>{stickId=e.pointerId;stick.setPointerCapture(e.pointerId);stickMove(e)});
+stick.addEventListener('pointermove',stickMove);function stickEnd(e){if(stickId===e.pointerId){stickId=null;moveX=moveY=0;nub.style.transform='translate(0,0)'}}stick.addEventListener('pointerup',stickEnd);stick.addEventListener('pointercancel',stickEnd);
+// Right-side drag camera
+const look=$('lookZone');let lookId=null,lastX=0,lastY=0;
+look.addEventListener('pointerdown',e=>{lookId=e.pointerId;lastX=e.clientX;lastY=e.clientY;look.setPointerCapture(e.pointerId)});
+look.addEventListener('pointermove',e=>{if(lookId!==e.pointerId)return;let dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;camYaw-=dx*.006;camPitch=THREE.MathUtils.clamp(camPitch+dy*.004,-.18,.65)});
+function lookEnd(e){if(lookId===e.pointerId)lookId=null}look.addEventListener('pointerup',lookEnd);look.addEventListener('pointercancel',lookEnd);
+// Audio unlocked on first gesture
+let audioCtx=null;
+function chime(freq=660,duration=.12,type='sine'){try{if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();let o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type;o.frequency.setValueAtTime(freq,audioCtx.currentTime);o.frequency.exponentialRampToValueAtTime(freq*1.35,audioCtx.currentTime+duration);g.gain.setValueAtTime(.0001,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.07,audioCtx.currentTime+.015);g.gain.exponentialRampToValueAtTime(.0001,audioCtx.currentTime+duration);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+duration)}catch(e){}}
+document.addEventListener('pointerdown',()=>{if(!audioCtx)chime(740,.1)}, {once:true});
+$('cloakBtn').addEventListener('click',()=>chime(invisible?520:880,.16,'triangle'));
+$('interactBtn').addEventListener('click',()=>chime(590,.1,'sine'));
+function resize(){let w=innerWidth,h=innerHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.setSize(w,h);let pw=$('preview').clientWidth,ph=$('preview').clientHeight;previewRenderer.setSize(pw,ph,false);pCamera.aspect=pw/ph;pCamera.updateProjectionMatrix()}
+addEventListener('resize',resize);addEventListener('orientationchange',()=>setTimeout(resize,250));
+function frame(now){requestAnimationFrame(frame);let dt=Math.min((now-lastTime)/1000||0,.04);lastTime=now;let t=now/1000;if(gameStarted&&!paused){updatePlayer(dt);updateAI(dt,t)}animateCharacter(player,t,dt,player.userData.animState||'idle');animateCharacter(monitor.group,t,dt,monitor.group.userData.animState||'idle');npcs.forEach(n=>animateCharacter(n.group,t,dt,n.group.userData.animState||'idle'));updateCamera();renderer.render(scene,camera);if(!$('menu').classList.contains('hidden')){if(previewGroup){previewGroup.rotation.y+=.003;animateCharacter(previewGroup,t,dt,'idle')}previewRenderer.render(pScene,pCamera)}}
+requestAnimationFrame(frame);updateMission();updateCamera();
+</script>
+</body></html>
